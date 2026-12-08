@@ -29,7 +29,7 @@ One person per instance. If several people want Stoppeklokke, each deploys their
 
 Two ways to run it, from the same code:
 
-- **On Cloudflare** (below): free, nothing to operate, deploys on every push to `main`.
+- **On Cloudflare** (below): free, nothing to operate, deploys every release from GitHub Actions.
 - **On your own server** without Cloudflare: one Bun process with SQLite, as a Podman container or a systemd service behind Caddy. See **[docs/self-hosting.md](docs/self-hosting.md)**. Each release publishes the image `ghcr.io/olemd/stoppeklokke`.
 
 ### On Cloudflare
@@ -57,7 +57,7 @@ Open the setup link and register your first passkey. The [user guide](docs/user-
 
 #### 2. Continuous deployment from GitHub
 
-Every push to `main` runs CI (lint, typecheck, i18n check, tests in the Workers runtime, build, licence check). When CI is green, `deploy.yml` applies D1 migrations, deploys, and smoke-tests `/api/health` for the deployed git SHA. Set these in **Settings → Secrets and variables → Actions**:
+Every push to `main` runs CI (lint, typecheck, i18n check, tests in the Workers runtime, build, licence check). Only releases go to production: when CI is green on a release commit (the merged release-please PR), `deploy.yml` applies D1 migrations, deploys, and smoke-tests `/api/health` for the deployed git SHA. Other commits on `main` wait for the next release; to deploy a branch as it is, run the **Deploy** workflow manually (Actions → Deploy → Run workflow). Set these in **Settings → Secrets and variables → Actions**:
 
 | Name                    | Kind     | Value                                                                                                                                                                                 |
 | ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

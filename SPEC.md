@@ -519,7 +519,7 @@ A report preset made to be the source for an invoice written elsewhere:
 6. `bun run build` (frontend + worker)
 7. Licence check of dependencies (§15.6)
 
-**`deploy.yml`, on push to `main` after green CI:**
+**`deploy.yml`, after green CI on a release commit on `main` (the merged release-please PR, recognised by its change to `.release-please-manifest.json`), or run manually for any branch. Other pushes to `main` are not deployed:**
 1. Build.
 2. `wrangler d1 migrations apply DB --remote`
 3. `wrangler deploy`
@@ -582,7 +582,7 @@ Local development: `bun run dev` (wrangler dev with local D1 + Vite). `bun run s
 - [ ] No request or cron run over 10 ms CPU in Workers Logs under normal use, including export/import of 10,000 entries.
 - [ ] Lighthouse: installable PWA; the app shell loads offline.
 - [ ] Footer link to the source with the correct version on every page, including login.
-- [ ] Push to main → CI → migration → deploy → smoke test, with no manual steps.
+- [ ] Merged release PR → CI → migration → deploy → smoke test, with no manual steps; a push to main that is not a release does not deploy.
 - [ ] New fork on a clean CF account: `bootstrap` + set Variables/Secrets → working deploy, no code changes.
 - [ ] `grep -r silly.work src/` returns nothing.
 - [ ] No imports of Cloudflare types outside `src/platform/cloudflare/` (enforced with eslint `no-restricted-imports`).
