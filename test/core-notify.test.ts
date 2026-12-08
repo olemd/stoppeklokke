@@ -18,30 +18,41 @@ const base = (over: Partial<PlanInput> = {}): PlanInput => ({
 });
 
 describe('planNotifications (§8.2)', () => {
-  it('sends nothing before the first tick', () => {
-    expect(planNotifications(base({ now: noon + 59 * 60 }))).toMatchObject({
+  it('sends nothing before the alert', () => {
+    for (const min of [59, 60, 180, 239])
+      expect(planNotifications(base({ now: noon + min * 60 }))).toMatchObject({
+        alert: false,
+        tick: null,
+      });
+  });
+
+  it('alerts once after 4 h, then ticks every interval, only the latest', () => {
+    expect(planNotifications(base({ now: noon + 4 * 3600 }))).toMatchObject({
+      alert: true,
+      tick: null,
+    });
+    const alerted = new Set(['alert:0']);
+    expect(planNotifications(base({ now: noon + 5 * 3600 - 1, sent: alerted }))).toMatchObject({
       alert: false,
       tick: null,
     });
-  });
-
-  it('ticks once per interval, only the latest', () => {
-    expect(planNotifications(base({ now: noon + 3600 })).tick).toBe(1);
+    expect(planNotifications(base({ now: noon + 5 * 3600, sent: alerted })).tick).toBe(1);
     expect(
-      planNotifications(base({ now: noon + 3600, sent: new Set(['tick:1']) })).tick,
+      planNotifications(base({ now: noon + 5 * 3600, sent: new Set(['alert:0', 'tick:1']) })).tick,
     ).toBeNull();
     expect(
-      planNotifications(base({ now: noon + 3 * 3600 + 5, sent: new Set(['tick:1']) })).tick,
+      planNotifications(base({ now: noon + 7 * 3600 + 5, sent: new Set(['alert:0', 'tick:1']) }))
+        .tick,
     ).toBe(3);
   });
 
-  it('alerts once after 4 h', () => {
-    expect(
-      planNotifications(base({ now: noon + 4 * 3600, sent: new Set(['tick:4']) })),
-    ).toMatchObject({ alert: true, tick: null });
-    expect(
-      planNotifications(base({ now: noon + 5 * 3600, sent: new Set(['alert:0', 'tick:5']) })).alert,
-    ).toBe(false);
+  it('ticks from the start when the alert is off', () => {
+    const off = { alertAfterMin: 0 };
+    expect(planNotifications(base({ ...off, now: noon + 59 * 60 })).tick).toBeNull();
+    expect(planNotifications(base({ ...off, now: noon + 3600 }))).toMatchObject({
+      alert: false,
+      tick: 1,
+    });
   });
 
   it('respects quiet hours for ticks but not alerts', () => {
@@ -76,7 +87,8 @@ describe('quiet hours', () => {
 
 describe('rearm after the start time moves', () => {
   it('forgets ticks beyond the new count and an alert that is no longer due', () => {
-    expect(rearm(90 * 60, 240, 60)).toEqual({ ticksAbove: 1, clearAlert: true });
-    expect(rearm(5 * 3600, 240, 60)).toEqual({ ticksAbove: 5, clearAlert: false });
+    expect(rearm(90 * 60, 240, 60)).toEqual({ ticksAbove: 0, clearAlert: true });
+    expect(rearm(5 * 3600, 240, 60)).toEqual({ ticksAbove: 1, clearAlert: false });
+    expect(rearm(90 * 60, 0, 60)).toEqual({ ticksAbove: 1, clearAlert: true });
   });
 });
