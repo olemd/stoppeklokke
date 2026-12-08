@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/olemd/stoppeklokke/compare/stoppeklokke-v0.8.0...stoppeklokke-v0.9.0) (2026-12-08)
+
+
+### Features
+
+* **push:** remind hourly only after the 4 h alert ([#31](https://github.com/olemd/stoppeklokke/issues/31)) ([f87caab](https://github.com/olemd/stoppeklokke/commit/f87caab2a169adb19ec883d4eecd51250d4edb3f))
+
 ## [0.8.0](https://github.com/olemd/stoppeklokke/compare/stoppeklokke-v0.7.1...stoppeklokke-v0.8.0) (2026-11-10)
 
 
