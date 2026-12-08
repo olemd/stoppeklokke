@@ -131,10 +131,10 @@ A locked period is frozen: its entries cannot be edited or deleted, no new time 
 
 On each device, **Settings → Notifications on this device → Turn on notifications**. You then get:
 
-- a reminder every hour while the timer runs ("Tick tock — 2:00 on Website"), except in quiet hours (23:00–07:00 by default),
-- an alert after 4 hours ("You've been on Website for an unreasonably long time"), also in quiet hours.
+- an alert after 4 hours on the same timer ("You've been on Website for an unreasonably long time"), also in quiet hours,
+- then a reminder every hour for as long as that timer keeps running ("Tick tock — 5:00 on Website"), except in quiet hours (23:00–07:00 by default).
 
-The notification has **Stop** and **Keep going** buttons. The interval and alert time can be changed in Settings, per workspace or per project (`0` turns reminders off). Optionally, the timer can stop itself after a set time (off by default, because losing time silently is worse than one more notification).
+Nothing is sent before the alert. The notification has **Stop** and **Keep going** buttons. The alert time and the interval can be changed in Settings, per workspace or per project (`0` turns either off; with the alert off, reminders count from the start of the timer). Optionally, the timer can stop itself after a set time (off by default, because losing time silently is worse than one more notification).
 
 On iPhone and iPad, notifications only work in the installed app: add Stoppeklokke to the home screen first, open it from there and log in inside it.
 

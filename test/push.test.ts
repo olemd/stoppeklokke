@@ -47,33 +47,49 @@ const cron = async () => {
 const kinds = () => rec.sent.map((s) => s.payload.title);
 
 describe('cron notifications', () => {
-  it('ticks after 1 h and alerts after 4 h, each exactly once (§13)', async () => {
+  it('alerts after 4 h, then ticks every hour, each exactly once (§13)', async () => {
     const p = await call(h, 'POST', '/api/projects', { name: 'Website' }, 201);
     await call(h, 'POST', '/api/timer/start', { project_id: p.id }, 200);
+    // No hourly noise before the alert.
+    for (let i = 0; i < 3; i++) {
+      h.clock.advance(HOUR);
+      await cron();
+    }
     h.clock.advance(59 * 60);
     await cron();
     expect(rec.sent).toHaveLength(0);
     h.clock.advance(60);
     await cron();
     await cron(); // a second run in the same window sends nothing new
-    expect(kinds()).toEqual(['Tick tock']);
-    expect(rec.sent[0]!.payload).toMatchObject({
-      body: 'Tick tock — 1:00 on Website',
+    expect(kinds()).toEqual(['Time for a break?']);
+    expect(rec.sent[0]!.payload.body).toContain('unreasonably long time: 4:00');
+    h.clock.advance(HOUR);
+    await cron();
+    await cron();
+    expect(kinds()).toEqual(['Time for a break?', 'Tick tock']);
+    expect(rec.sent[1]!.payload).toMatchObject({
+      body: 'Tick tock — 5:00 on Website',
       actions: { stop: 'Stop', keep: 'Keep going' },
     });
-    h.clock.advance(3 * HOUR);
+    h.clock.advance(HOUR);
     await cron();
-    await cron();
-    expect(kinds()).toEqual(['Tick tock', 'Time for a break?', 'Tick tock']);
-    expect(rec.sent[1]!.payload.body).toContain('unreasonably long time: 4:00');
     const log = await db.all<{ kind: string; seq: number }>(
       'SELECT kind, seq FROM notification_log ORDER BY sent_at, kind',
     );
-    expect(log.map((l) => `${l.kind}:${l.seq}`).sort()).toEqual(['alert:0', 'tick:1', 'tick:4']);
+    expect(log.map((l) => `${l.kind}:${l.seq}`).sort()).toEqual(['alert:0', 'tick:1', 'tick:2']);
+  });
+
+  it('a new timer starts the four hours over', async () => {
+    await call(h, 'POST', '/api/timer/start', {}, 200);
+    h.clock.advance(3 * HOUR);
+    await call(h, 'POST', '/api/timer/start', { description: 'Other' }, 200);
+    h.clock.advance(3 * HOUR);
+    await cron();
+    expect(rec.sent).toHaveLength(0);
   });
 
   it('renders text in the configured language', async () => {
-    await call(h, 'PATCH', '/api/settings', { locale: 'nb' }, 200);
+    await call(h, 'PATCH', '/api/settings', { locale: 'nb', alert_after_min: 0 }, 200);
     await call(h, 'POST', '/api/timer/start', { description: 'Rapport' }, 200);
     h.clock.advance(HOUR);
     await cron();
@@ -88,6 +104,8 @@ describe('cron notifications', () => {
     await call(h, 'POST', '/api/timer/start', {}, 200);
     h.clock.advance(4 * HOUR);
     await cron();
+    h.clock.advance(HOUR); // 00:30: the first tick is due, but it is quiet
+    await cron();
     expect(kinds()).toEqual(['Time for a break?']);
   });
 
@@ -96,7 +114,7 @@ describe('cron notifications', () => {
       h,
       'POST',
       '/api/projects',
-      { name: 'Fast', tick_interval_min: 30 },
+      { name: 'Fast', tick_interval_min: 30, alert_after_min: 0 },
       201,
     );
     await call(h, 'POST', '/api/timer/start', { project_id: fast.id }, 200);
@@ -110,6 +128,7 @@ describe('cron notifications', () => {
   });
 
   it('recomputes from a start moved back 30 min (§13)', async () => {
+    await call(h, 'PATCH', '/api/settings', { alert_after_min: 0 }, 200);
     const { entry } = await call(h, 'POST', '/api/timer/start', {}, 200);
     h.clock.advance(45 * 60);
     await cron();
@@ -121,6 +140,7 @@ describe('cron notifications', () => {
   });
 
   it('re-arms notifications when the start moves later', async () => {
+    await call(h, 'PATCH', '/api/settings', { alert_after_min: 0 }, 200);
     const { entry } = await call(h, 'POST', '/api/timer/start', {}, 200);
     h.clock.advance(HOUR);
     await cron();

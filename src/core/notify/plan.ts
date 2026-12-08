@@ -3,9 +3,11 @@
  * What the cron run should do for the running entry (§8.2, §8.3). Pure.
  *
  * - Alert once when the session reaches alert_after_min (0 = off).
- * - Tick n = floor(d / interval) once per n ≥ 1, outside quiet hours
- *   (alerts still go out in quiet hours). Only the latest tick is sent; a
- *   missed tick is not sent late.
+ * - Ticks follow the alert: tick n = floor((d - alert_after) / interval),
+ *   once per n ≥ 1, outside quiet hours (alerts still go out in quiet
+ *   hours). So by default nothing is sent for 4 h, then the alert, then a
+ *   reminder every hour. With the alert off, ticks count from the start.
+ *   Only the latest tick is sent; a missed tick is not sent late.
  * - Auto-stop at start + idle_stop_after_min when enabled (off by default).
  */
 import { zonedParts } from '../time/tz';
@@ -47,6 +49,13 @@ export function inQuietHours(epoch: number, quiet: string, tz: string): boolean 
   return start < end ? m >= start && m < end : m >= start || m < end;
 }
 
+/** The tick number due after `duration` seconds; 0 = none yet (or ticks off). */
+export function tickNumber(duration: number, alertAfterMin: number, tickIntervalMin: number) {
+  if (tickIntervalMin <= 0) return 0;
+  const since = duration - Math.max(0, alertAfterMin) * 60;
+  return since < 0 ? 0 : Math.floor(since / (tickIntervalMin * 60));
+}
+
 export function planNotifications(i: PlanInput): Plan {
   if (i.idleStopAfterMin > 0 && i.now - i.startAt >= i.idleStopAfterMin * 60) {
     const stopAt = i.startAt + i.idleStopAfterMin * 60;
@@ -54,12 +63,9 @@ export function planNotifications(i: PlanInput): Plan {
   }
   const d = Math.max(0, i.now - i.startAt);
   const alert = i.alertAfterMin > 0 && d >= i.alertAfterMin * 60 && !i.sent.has('alert:0');
-  let tick: number | null = null;
-  if (i.tickIntervalMin > 0) {
-    const n = Math.floor(d / (i.tickIntervalMin * 60));
-    if (n >= 1 && !i.sent.has(`tick:${n}`) && !inQuietHours(i.now, i.quietHours, i.timezone))
-      tick = n;
-  }
+  const n = tickNumber(d, i.alertAfterMin, i.tickIntervalMin);
+  const tick =
+    n >= 1 && !i.sent.has(`tick:${n}`) && !inQuietHours(i.now, i.quietHours, i.timezone) ? n : null;
   return { stopAt: null, alert, tick, duration: d };
 }
 
@@ -70,7 +76,7 @@ export function planNotifications(i: PlanInput): Plan {
  */
 export function rearm(duration: number, alertAfterMin: number, tickIntervalMin: number) {
   return {
-    ticksAbove: tickIntervalMin > 0 ? Math.floor(duration / (tickIntervalMin * 60)) : 0,
+    ticksAbove: tickNumber(duration, alertAfterMin, tickIntervalMin),
     clearAlert: alertAfterMin <= 0 || duration < alertAfterMin * 60,
   };
 }

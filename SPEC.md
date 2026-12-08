@@ -274,7 +274,7 @@ Key/value in `settings`, with defaults in code. Settings marked **W** can be ove
 | `default_hourly_rate` **W** | `NULL` | General hourly rate (minor units); NULL = none |
 | `on_rate_change` **W** | `ask` | `ask` / `lock` / `update` (§4.2) |
 | `alert_after_min` **W** | `240` | "You've been at this for an unreasonably long time" after 4 h continuous |
-| `tick_interval_min` **W** | `60` | "Tick tock" notification every hour; `0` = off |
+| `tick_interval_min` **W** | `60` | "Tick tock" notification every hour **after the alert** (from the start if the alert is off); `0` = off |
 | `quiet_hours` | `23:00-07:00` | No tick notifications in this window (alerts still go out) |
 | `rounding_min` **W** | `0` | Rounding in reports: 0, 5, 6, 10, 15, 30 |
 | `rounding_mode` **W** | `nearest` | `nearest` / `up` / `down` |
@@ -440,7 +440,7 @@ GET    /api/openapi.json
 ### 8.2 Logic
 For the running entry with duration `d` minutes:
 - **Alert:** `d >= alert_after_min` (project → global) and no `('alert', 0)` in the log → send "You've been on {project} for an unreasonably long time: {H:MM}. Take a break?".
-- **Tick:** `n = floor(d / tick_interval_min)`; if `n >= 1`, interval ≠ 0, not in quiet hours, and `('tick', n)` not in the log → send "Tick tock — {n} h on {project}".
+- **Tick:** ticks follow the alert, so a normal session gets no hourly noise: `n = floor((d - alert_after_min) / tick_interval_min)` (with `alert_after_min = 0` they count from the start); if `n >= 1`, interval ≠ 0, not in quiet hours, and `('tick', n)` not in the log → send "Tick tock — {n} h on {project}".
 - The `notification_log` primary key makes sending idempotent even if cron runs twice. Write the log row **before** sending (`INSERT OR IGNORE`; send only if a row was inserted).
 - Push response 404/410 → delete the subscription. Other errors → log, no retry.
 
@@ -559,7 +559,7 @@ Local development: `bun run dev` (wrangler dev with local D1 + Vite). `bun run s
 - [ ] Fresh deploy → `/setup` → register passkey → settings wizard → log in on laptop and phone (two passkeys).
 - [ ] Start a timer on the phone, see it ticking on the laptop after refresh. Stop it from the laptop.
 - [ ] Starting a new timer while one is running stops the old one automatically, no overlap.
-- [ ] Push "tick tock" after 1 h and alert after 4 h, each sent exactly once. "Stop" in the notification stops the timer.
+- [ ] Push alert after 4 h and "tick tock" every hour after that (5 h, 6 h, …), each sent exactly once; nothing before 4 h. "Stop" in the notification stops the timer.
 - [ ] Last month's report grouped by client, with amounts and 15-min rounding; CSV opens correctly in Excel/LibreOffice with both `en` and `nb` locales.
 - [ ] Entry crossing midnight is split correctly in the day report.
 - [ ] Rate inheritance: general 1000, client 1200, project 1500 → project entry 1500, client entry without project 1200, uncategorised 1000. Remove the project rate → 1200. No rates anywhere → no amounts shown. Non-billable entry → hours counted, no amount.
