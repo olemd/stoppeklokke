@@ -7,27 +7,27 @@
   "type": "module",
   "packageManager": "bun@1.4.2",
   "dependencies": {
-    "@hono/zod-openapi": "^1.6.3",
+    "@hono/zod-openapi": "^1.6.4",
     "@preact/signals": "^2.11.4",
     "@simplewebauthn/browser": "^14",
     "@simplewebauthn/server": "^14.1.0",
-    "hono": "^4.13.20",
+    "hono": "^4.13.23",
     "preact": "^11",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@babel/core": "^8",
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.10",
     "@cloudflare/vitest-pool-workers": "^0.23.0",
-    "@cloudflare/workers-types": "^5.20261121.1",
+    "@cloudflare/workers-types": "^5.20261203.1",
     "@preact/preset-vite": "^2.10.6",
     "@types/bun": "^1.4.5",
     "license-checker-rseidelsohn": "^5.0.1",
-    "playwright": "1.65.1",
+    "playwright": "1.65.2",
     "typescript": "^7",
-    "vite": "^8.3.8",
+    "vite": "^8.4.1",
     "vitest": "^4.1",
-    "wrangler": "^4.166.0"
+    "wrangler": "^4.171.0"
   },
   "scripts": {
     "gen": "bun scripts/i18n-index.ts",
